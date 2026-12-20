@@ -25,6 +25,16 @@ final class Ui {
 
     private Ui() {}
 
+    /**
+     * Turns off the grey box Android 8+ draws behind a focused view that has no focus state of
+     * its own (Fire OS 7 and 8): a see-through foreground that names the focused state.
+     */
+    static void noFocusHighlight(android.view.View v) {
+        StateListDrawable d = new StateListDrawable();
+        d.addState(new int[] {android.R.attr.state_focused}, new android.graphics.drawable.ColorDrawable(0));
+        v.setForeground(d);
+    }
+
     static int dp(Context c, float v) {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
     }

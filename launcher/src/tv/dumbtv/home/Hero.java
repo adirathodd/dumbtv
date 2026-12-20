@@ -69,6 +69,7 @@ final class Hero extends FrameLayout {
         this.io = io;
         setFocusable(true);
         setClickable(true);
+        Ui.noFocusHighlight(this);
         setBackgroundColor(Ui.SURFACE);
         final float radius = dp(14);
         setOutlineProvider(new ViewOutlineProvider() {

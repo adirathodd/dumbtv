@@ -75,6 +75,7 @@ final class Tile extends View {
         setFocusable(true);
         setClickable(true);
         setLongClickable(true);
+        Ui.noFocusHighlight(this);
         setContentDescription(title);
     }
 

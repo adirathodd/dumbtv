@@ -221,6 +221,8 @@ public final class Home extends Activity {
                 : io.submit(() -> Recent.times(this));
         tv = (TvInputManager) getSystemService(Context.TV_INPUT_SERVICE);
         setContentView(build());
+        // The page always paints an opaque background: a window fill under it would paint every pixel twice.
+        getWindow().setBackgroundDrawable(null);
 
         IntentFilter f = new IntentFilter();
         f.addAction(Intent.ACTION_PACKAGE_ADDED);
