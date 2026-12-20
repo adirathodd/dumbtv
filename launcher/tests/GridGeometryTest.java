@@ -30,8 +30,11 @@ public final class GridGeometryTest {
         check(java.util.Arrays.equals(GridGeometry.fit(1280, 720, 900, 500), new int[] {888, 500}), "big art fits the box height");
         check(java.util.Arrays.equals(GridGeometry.fit(192, 192, 900, 500), new int[] {384, 384}), "square icon capped at 2x");
         check(java.util.Arrays.equals(GridGeometry.fit(0, 180, 900, 500), new int[] {0, 0}), "missing art draws nothing");
-        equal(480, GridGeometry.shelfHeight(1080, 600));
-        equal(360, GridGeometry.shelfHeight(1080, 900));
+        // shelfHeight(current, overflow, min, max): shrink by what the apps row overflows, grow back when there is room.
+        equal(340, GridGeometry.shelfHeight(380, 40, 300, 540));
+        equal(300, GridGeometry.shelfHeight(380, 200, 300, 540));
+        equal(540, GridGeometry.shelfHeight(380, -400, 300, 540));
+        equal(380, GridGeometry.shelfHeight(380, 0, 300, 540));
         System.out.println("GridGeometryTest passed");
     }
 }

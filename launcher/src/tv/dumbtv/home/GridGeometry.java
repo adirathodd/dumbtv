@@ -27,10 +27,11 @@ final class GridGeometry {
     }
 
     /**
-     * The top shelf's height: what the screen leaves after the clock and the apps row, so the
-     * page never has to scroll to show an app. At least a third of the screen.
+     * The top shelf's next height: shrink it by what the apps row runs past the screen bottom
+     * (overflow), or grow it into spare room (negative overflow), within min and max. The page
+     * then never has to scroll to show an app, so the shelf stays on screen.
      */
-    static int shelfHeight(int screenH, int reserved) {
-        return Math.max(screenH / 3, screenH - reserved);
+    static int shelfHeight(int current, int overflow, int min, int max) {
+        return Math.max(min, Math.min(max, current - overflow));
     }
 }

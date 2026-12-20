@@ -579,6 +579,23 @@ public final class Home extends Activity {
     }
 
     /**
+     * Layout › Top shelf: sizes the shelf so the apps row ends on screen. Measured, not guessed:
+     * clock, tile size, labels and system bars differ between TVs.
+     */
+    private void fitShelf(ScrollView page) {
+        if (shelf.getVisibility() != View.VISIBLE || page.getHeight() == 0 || page.getChildAt(0) == null) return;
+        int bottom = topIn(apps.scroll, page.getChildAt(0)) + apps.scroll.getHeight();
+        int screen = getResources().getDisplayMetrics().heightPixels;
+        ViewGroup.LayoutParams lp = shelf.getLayoutParams();
+        int height = GridGeometry.shelfHeight(lp.height, bottom - page.getHeight(), screen / 4, screen * 55 / 100);
+        if (height != lp.height) {
+            lp.height = height;
+            // Not during this layout pass: ask for the next one.
+            shelf.post(shelf::requestLayout);
+        }
+    }
+
+    /**
      * When the page is taller than the screen, pads its bottom just enough that every row's stop
      * is reachable. Otherwise the last stop is clamped and the clock above it shows half cut.
      */
@@ -635,6 +652,7 @@ public final class Home extends Activity {
             @Override
             protected void onLayout(boolean changed, int l, int t, int r, int b) {
                 super.onLayout(changed, l, t, r, b);
+                fitShelf(this);
                 fitBottom(this);
             }
 
@@ -981,11 +999,9 @@ public final class Home extends Activity {
     private void layoutShelf() {
         boolean on = Config.shelf(cfg);
         shelf.setVisibility(on && !heroShown() ? View.VISIBLE : View.GONE);
-        // Reserved: top padding, clock and date, apps title, strip padding, tile, name, a margin.
-        int height = GridGeometry.shelfHeight(getResources().getDisplayMetrics().heightPixels,
-                dp(24 + 80 + 36 + 20 + 26 + 16) + cardSize()[1]);
-        if (shelf.getLayoutParams().height != height) {
-            shelf.getLayoutParams().height = height;
+        // A starting height; fitShelf trims it to the screen once the page is laid out.
+        if (shelf.getLayoutParams().height == 0) {
+            shelf.getLayoutParams().height = getResources().getDisplayMetrics().heightPixels / 2;
             shelf.requestLayout();
         }
         clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, on ? 28 : 52);
