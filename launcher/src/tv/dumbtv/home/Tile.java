@@ -36,6 +36,7 @@ final class Tile extends View {
     private final AfterglowTile afterglow;
     /** Layout › Top shelf grows the focused tile more, as the mockup picked. */
     private final float focusScale;
+    private final float lift;
 
     Tile(Context c, Item item, String kind, CharSequence title, int cardW, int cardH,
             String labels, int accent) {
@@ -48,7 +49,10 @@ final class Tile extends View {
         boolean app = Catalog.isApp(kind);
         afterglow = app && "afterglow".equals(Config.get(c).get(Config.TILE_STYLE))
                 ? new AfterglowTile(c, item.id, title, accent) : null;
-        focusScale = Config.shelf(Config.get(c)) ? 1.14f : 1.08f;
+        boolean shelf = Config.shelf(Config.get(c));
+        focusScale = shelf ? 1.14f : 1.08f;
+        // Top shelf: the focused card lifts with a soft shadow, cast by the GPU from this outline.
+        lift = shelf ? Ui.dp(c, 10) : 0;
         labelH = app && afterglow == null ? Ui.dp(c, 26) : 0;
         labelAlways = "always".equals(labels);
         labelOnFocus = "focus".equals(labels);
@@ -97,6 +101,12 @@ final class Tile extends View {
         if (afterglow != null) afterglow.resize(cardW, cardH);
         setPivotX(cardW / 2f);
         setPivotY(cardH / 2f);
+        setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View v, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, cardW, cardH, radius);
+            }
+        });
     }
 
     @Override
@@ -104,10 +114,11 @@ final class Tile extends View {
         super.onFocusChanged(focused, direction, previous);
         animate().cancel();
         if (focused) {
-            animate().scaleX(focusScale).scaleY(focusScale).setDuration(110).start();
+            animate().scaleX(focusScale).scaleY(focusScale).translationZ(lift).setDuration(110).start();
         } else {
             setScaleX(1f);
             setScaleY(1f);
+            setTranslationZ(0f);
         }
         invalidate();
     }

@@ -25,6 +25,7 @@ import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.format.DateFormat;
 import android.text.style.RelativeSizeSpan;
+import android.graphics.drawable.GradientDrawable;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -87,6 +88,9 @@ public final class Home extends Activity {
     private View shade;
     private View tint;
     private LinearLayout head;
+    /** Art, Options and Settings; a glass pill around them in the top shelf layout. */
+    private LinearLayout cluster;
+    private LinearLayout when;
     private TextView clock, date;
     private Meter meter;
     private Row apps, allApps, inputs;
@@ -164,8 +168,11 @@ public final class Home extends Activity {
         final Grid grid;
         List<Item> all = new ArrayList<>();
 
+        String name;
+
         Row(String kind, String name, LinearLayout parent) {
             this.kind = kind;
+            this.name = name;
             int edge = dp(56), bleed = dp(14);
             title = Ui.text(Home.this, 12, Ui.FAINT, Ui.MEDIUM);
             title.setText(name.toUpperCase(Locale.ROOT));
@@ -586,11 +593,17 @@ public final class Home extends Activity {
      */
     private void fitShelf(ScrollView page) {
         if (shelf.getVisibility() != View.VISIBLE || page.getHeight() == 0 || page.getChildAt(0) == null) return;
-        int bottom = topIn(apps.scroll, page.getChildAt(0)) + apps.scroll.getHeight();
+        View content = page.getChildAt(0);
+        int bottom = topIn(apps.scroll, content) + apps.scroll.getHeight();
         int screen = getResources().getDisplayMetrics().heightPixels;
-        ViewGroup.LayoutParams lp = shelf.getLayoutParams();
-        int height = GridGeometry.shelfHeight(lp.height, bottom - page.getHeight(), screen / 4, screen * 55 / 100);
-        if (height != lp.height) {
+        LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) shelf.getLayoutParams();
+        // Pull the shelf's top up to the page top; the controls above it then sit on its colour.
+        int top = topIn(shelf, content);
+        boolean moved = top != 0;
+        if (moved) lp.topMargin -= top;
+        shelf.setInset(-lp.topMargin);
+        int height = GridGeometry.shelfHeight(lp.height, bottom - page.getHeight(), screen * 2 / 5, screen * 2 / 3);
+        if (height != lp.height || moved) {
             lp.height = height;
             // Not during this layout pass: ask for the next one.
             shelf.post(shelf::requestLayout);
@@ -778,7 +791,7 @@ public final class Home extends Activity {
         head.setClipToPadding(false);
         head.setGravity(Gravity.TOP);
         head.setPadding(dp(56), 0, dp(56), dp(12));
-        LinearLayout when = new LinearLayout(this);
+        when = new LinearLayout(this);
         when.setOrientation(LinearLayout.VERTICAL);
         clock = Ui.text(this, 52, Ui.TEXT, Ui.LIGHT);
         date = Ui.text(this, 15, Ui.MUTED, Ui.MEDIUM);
@@ -796,11 +809,16 @@ public final class Home extends Activity {
         head.addView(when, new LinearLayout.LayoutParams(0, WRAP, 1f));
         artChip = chip(getString(R.string.art), R.drawable.chip_art, R.drawable.chip_art_mark,
                 v -> startActivity(new Intent(this, ArtScreen.class)));
-        head.addView(artChip);
-        head.addView(chip(getString(R.string.options), R.drawable.chip_options, R.drawable.chip_options_mark,
+        cluster = new LinearLayout(this);
+        cluster.setClipChildren(false);
+        cluster.setClipToPadding(false);
+        cluster.setGravity(Gravity.CENTER_VERTICAL);
+        cluster.addView(artChip);
+        cluster.addView(chip(getString(R.string.options), R.drawable.chip_options, R.drawable.chip_options_mark,
                 v -> startActivity(new Intent(this, Options.class))));
-        head.addView(chip(getString(R.string.settings), R.drawable.chip_settings, R.drawable.chip_settings_mark,
+        cluster.addView(chip(getString(R.string.settings), R.drawable.chip_settings, R.drawable.chip_settings_mark,
                 v -> openSettings()));
+        head.addView(cluster);
         column.addView(head, new LinearLayout.LayoutParams(MATCH, WRAP));
         // Home position › Bottom: the page fills the screen (setFillViewport), and this stretch
         // takes what the banner and the rows leave of it, so they sit on the bottom edge. When
@@ -822,9 +840,6 @@ public final class Home extends Activity {
 
         shelf = new Shelf(this);
         LinearLayout.LayoutParams shelfLp = new LinearLayout.LayoutParams(MATCH, 0);
-        shelfLp.leftMargin = dp(56);
-        shelfLp.rightMargin = dp(56);
-        shelfLp.topMargin = dp(2);
         column.addView(shelf, shelfLp);
         this.column = column;
 
@@ -943,7 +958,7 @@ public final class Home extends Activity {
         int accent = cfg.accent();
         boolean icons = iconChips();
         for (TextView c : chips) {
-            Ui.focusStyle(c, accent, Ui.CHIP_IDLE, dp(icons ? 21 : 18));
+            Ui.focusStyle(c, accent, Config.shelf(cfg) ? 0 : Ui.CHIP_IDLE, dp(icons ? 21 : 18));
             int[] art = (int[]) c.getTag();
             c.setCompoundDrawablesRelative(icons ? Ui.chipIcon(getDrawable(art[0]), getDrawable(art[1]),
                     accent, dp(22)) : null, null, null, null);
@@ -956,8 +971,9 @@ public final class Home extends Activity {
         hero.setAccent(accent);
         layoutShelf();
         spacer.setVisibility(atBottom() ? View.VISIBLE : View.GONE);
-        apps.title.setText(getString("on".equals(cfg.get(Config.ALL_APPS))
-                ? R.string.row_pinned_apps : R.string.row_apps).toUpperCase(Locale.ROOT));
+        apps.name = getString("on".equals(cfg.get(Config.ALL_APPS))
+                ? R.string.row_pinned_apps : R.string.row_apps);
+        titles();
         String state = artState();
         if (!state.equals(artState)) {
             artState = state;
@@ -1006,8 +1022,50 @@ public final class Home extends Activity {
             shelf.getLayoutParams().height = getResources().getDisplayMetrics().heightPixels / 2;
             shelf.requestLayout();
         }
-        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, on ? 28 : 52);
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, on ? 24 : 52);
+        date.setVisibility(on ? View.GONE : View.VISIBLE);
         column.setPadding(0, on ? dp(24) : heroShown() ? dp(26) : dp(40), 0, column.getPaddingBottom());
+        // The shelf runs up behind the controls: they draw over it, without moving in the layout.
+        head.setTranslationZ(on ? 1 : 0);
+        // Controls: one glass pill on the left and the clock on the right; otherwise as before.
+        boolean glass = on && !heroShown();
+        // Reorder only when it changes: removing a focused chip would drop the focus.
+        if ((head.getChildAt(0) == cluster) != glass) {
+            head.removeAllViews();
+            LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(0, WRAP, 1f);
+            if (glass) {
+                head.addView(cluster);
+                head.addView(when, fill);
+            } else {
+                head.addView(when, fill);
+                head.addView(cluster);
+            }
+        }
+        when.setGravity(glass ? Gravity.END : Gravity.START);
+        clock.setGravity(glass ? Gravity.END : Gravity.START);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setCornerRadius(dp(40));
+        pill.setColor(0x1FFFFFFF);
+        pill.setStroke(Math.max(1, dp(1)), 0x38FFFFFF);
+        cluster.setBackground(glass ? pill : null);
+        cluster.setPadding(glass ? dp(5) : 0, glass ? dp(5) : 0, glass ? dp(5) : 0, glass ? dp(5) : 0);
+        for (int i = 0; i < cluster.getChildCount(); i++) {
+            LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) cluster.getChildAt(i).getLayoutParams();
+            lp.leftMargin = glass ? (i == 0 ? 0 : dp(4)) : dp(10);
+            lp.topMargin = glass ? 0 : dp(6);
+        }
+        titles();
+    }
+
+    /** Row titles: "Apps" in the top shelf layout, "APPS" with wide letters otherwise. */
+    private void titles() {
+        boolean on = Config.shelf(cfg);
+        for (Row r : rows()) {
+            r.title.setText(on ? r.name : r.name.toUpperCase(Locale.ROOT));
+            r.title.setLetterSpacing(on ? 0f : 0.14f);
+            r.title.setTextSize(TypedValue.COMPLEX_UNIT_SP, on ? 16 : 12);
+            r.title.setTextColor(on ? Ui.MUTED : Ui.FAINT);
+        }
     }
 
     private boolean heroShown() {
@@ -1083,7 +1141,7 @@ public final class Home extends Activity {
                     lastFocusedKind = tile.kind;
                     lastIds.put(tile.kind, tile.item.id);
                     focusBackground(tile.item);
-                    if (Catalog.isApp(tile.kind)) shelf.show(tile.item, Catalog.label(cfg, tile.item));
+                    if (Config.shelf(cfg) && Catalog.isApp(tile.kind)) shelf.show(tile.item, Catalog.label(cfg, tile.item));
                 }
             });
             t.setOnLongClickListener(v -> {
