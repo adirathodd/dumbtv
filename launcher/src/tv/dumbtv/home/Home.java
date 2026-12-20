@@ -26,6 +26,7 @@ import android.text.Spanned;
 import android.text.format.DateFormat;
 import android.text.style.RelativeSizeSpan;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.View;
@@ -90,6 +91,7 @@ public final class Home extends Activity {
     private Meter meter;
     private Row apps, allApps, inputs;
     private Hero hero;
+    private Shelf shelf;
     /** Options › Home position › Bottom: the empty stretch between the clock and the rows. */
     private View spacer;
     private int libraryGeneration;
@@ -797,6 +799,15 @@ public final class Home extends Activity {
         heroLp.rightMargin = dp(56);
         heroLp.topMargin = dp(2);
         column.addView(hero, heroLp);
+
+        shelf = new Shelf(this);
+        // Half the screen leaves room for the clock and the apps row below it.
+        LinearLayout.LayoutParams shelfLp = new LinearLayout.LayoutParams(MATCH,
+                getResources().getDisplayMetrics().heightPixels / 2);
+        shelfLp.leftMargin = dp(56);
+        shelfLp.rightMargin = dp(56);
+        shelfLp.topMargin = dp(2);
+        column.addView(shelf, shelfLp);
         this.column = column;
 
         apps = new Row(Catalog.APPS, getString(R.string.row_apps), column);
@@ -925,6 +936,7 @@ public final class Home extends Activity {
         meter.setVisibility("on".equals(cfg.get(Config.MEMORY)) ? View.VISIBLE : View.GONE);
         meter.setAccent(accent);
         hero.setAccent(accent);
+        layoutShelf();
         spacer.setVisibility(atBottom() ? View.VISIBLE : View.GONE);
         apps.title.setText(getString("on".equals(cfg.get(Config.ALL_APPS))
                 ? R.string.row_pinned_apps : R.string.row_apps).toUpperCase(Locale.ROOT));
@@ -964,6 +976,17 @@ public final class Home extends Activity {
         });
     }
 
+    /**
+     * Layout › Top shelf: the shelf shows unless library titles take its place, and the clock
+     * shrinks so the shelf leads. A shorter top keeps the clock, banner and apps row on one screen.
+     */
+    private void layoutShelf() {
+        boolean on = Config.shelf(cfg);
+        shelf.setVisibility(on && !heroShown() ? View.VISIBLE : View.GONE);
+        clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, on ? 28 : 52);
+        column.setPadding(0, on ? dp(24) : heroShown() ? dp(26) : dp(40), 0, column.getPaddingBottom());
+    }
+
     private boolean heroShown() {
         return hero.getVisibility() == View.VISIBLE && hero.hasEntries();
     }
@@ -979,8 +1002,7 @@ public final class Home extends Activity {
                 boolean was = heroShown();
                 hero.setEntries(list);
                 if (was && !heroShown()) focusFirst();
-                // A shorter top keeps the clock, banner and apps row on one screen.
-                column.setPadding(0, heroShown() ? dp(26) : dp(40), 0, column.getPaddingBottom());
+                layoutShelf();
                 adjustAppRowPosition();
             });
         });
@@ -1038,6 +1060,7 @@ public final class Home extends Activity {
                     lastFocusedKind = tile.kind;
                     lastIds.put(tile.kind, tile.item.id);
                     focusBackground(tile.item);
+                    if (Catalog.isApp(tile.kind)) shelf.show(tile.item);
                 }
             });
             t.setOnLongClickListener(v -> {
@@ -1128,6 +1151,7 @@ public final class Home extends Activity {
                     for (int i = 0; i < tiles.getChildCount(); i++) tiles.getChildAt(i).invalidate();
                 }
                 if (focusedItem() == it) focusBackground(it);
+                shelf.refresh(it);
             });
         });
     }
@@ -1137,22 +1161,28 @@ public final class Home extends Activity {
         return focused instanceof Tile ? ((Tile) focused).item : null;
     }
 
+    /** Works out {@code it}'s colour once, for the adaptive backgrounds and the top shelf. */
+    private void requestColor(Item it) {
+        if (it == null || it.info == null || it.backgroundColor != 0 || it.colorRequested
+                || it.banner == null && it.icon == null) return;
+        it.colorRequested = true;
+        colorIo.execute(() -> {
+            int color = FocusColor.from(it.banner != null ? it.banner : it.icon);
+            ui.post(() -> {
+                it.backgroundColor = color;
+                if (focusedItem() == it) focusBackground(it);
+                shelf.refresh(it);
+            });
+        });
+    }
+
     private void focusBackground(Item it) {
         String mode = cfg.get(Config.BACKGROUND);
         boolean glow = "aurora".equals(mode);
+        if (resumed && Config.shelf(cfg)) requestColor(it);
         if (!resumed || !"adaptive".equals(mode) && !"adaptive-tint".equals(mode) && !glow) return;
         if ("adaptive-tint".equals(mode) && !tintWallpaper) return;
-        if (it != null && it.info != null && it.backgroundColor == 0 && !it.colorRequested
-                && (it.banner != null || it.icon != null)) {
-            it.colorRequested = true;
-            colorIo.execute(() -> {
-                int color = FocusColor.from(it.banner != null ? it.banner : it.icon);
-                ui.post(() -> {
-                    it.backgroundColor = color;
-                    if (focusedItem() == it) focusBackground(it);
-                });
-            });
-        }
+        requestColor(it);
         if (glow) {
             // FALLBACK is a neutral grey: the night palette, same as no colour yet
             aurora.seed(it == null || it.backgroundColor == FocusColor.FALLBACK ? 0 : it.backgroundColor);
