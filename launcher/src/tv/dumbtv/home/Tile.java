@@ -27,6 +27,7 @@ final class Tile extends View {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint dot = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint edge = new Paint();
     private final TextPaint inner = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint under = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     /** With Tile fill › See-through, inputs wear the corner chips' look: a faint fill, the accent on focus. */
@@ -139,6 +140,11 @@ final class Tile extends View {
         } else if (banner != null) {
             // Kept at its own shape: a banner that is not 16:9 sits inside the card, not stretched.
             int[] r = GridGeometry.artRect(banner.getIntrinsicWidth(), banner.getIntrinsicHeight(), cardW, cardH);
+            if ((r[0] > 0 || r[1] > 0) && item.edgeColor != 0) {
+                // The space beside it takes the banner's own border colour, so the card reads as one picture.
+                edge.setColor(item.edgeColor);
+                canvas.drawRect(card, edge);
+            }
             banner.setBounds(r[0], r[1], r[2], r[3]);
             banner.draw(canvas);
         } else if (icon != null) {

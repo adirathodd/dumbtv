@@ -997,6 +997,7 @@ public final class Home extends Activity {
                     for (Item old : apps.all) {
                         if (old.id.equals(fresh.id) && !old.id.equals(changed) && old.artRequested) {
                             fresh.banner = old.banner;
+                            fresh.edgeColor = old.edgeColor;
                             fresh.icon = old.icon;
                             fresh.artRequested = true;
                             fresh.backgroundColor = old.backgroundColor;

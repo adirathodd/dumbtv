@@ -77,6 +77,7 @@ final class Catalog {
         it.banner = wide ? replacement : replacement == null ? loadBanner(c, it.info) : null;
         it.icon = replacement != null && !wide ? replacement
                 : it.banner == null || cornerIcon ? sharpIcon(c, it.info) : null;
+        it.edgeColor = FocusColor.edgeOf(it.banner);
     }
 
     /** Power-of-two sample size that keeps both dimensions at or above {@code maxW}x{@code maxH}. */

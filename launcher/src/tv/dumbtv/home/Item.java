@@ -15,6 +15,8 @@ final class Item {
     volatile boolean artRequested;
     volatile Drawable banner, icon;
     volatile int backgroundColor;
+    /** The colour around the banner's border, filling the card beside a banner that is not 16:9; 0 for none. */
+    volatile int edgeColor;
     volatile boolean colorRequested;
 
     Item(String id, CharSequence label, Intent intent) {

@@ -27,6 +27,17 @@ public final class FocusColorTest {
         check("Adaptive wallpaper tint".equals(Config.BACKGROUND.name("adaptive-tint")),
                 "tint is an Options choice");
         check("Amber".equals(Config.ACCENT.name("amber")), "amber accent unchanged");
+        // edge(pixels, w, h): the colour around a picture's border, to fill the card beside it.
+        int[] white = new int[16 * 16];
+        for (int i = 0; i < white.length; i++) white[i] = 0xFFFFFFFF;
+        white[8 * 16 + 8] = 0xFFFF0000; // a red logo in the middle does not count
+        check(FocusColor.edge(white, 16, 16) == 0xFFFFFFFF, "white border fills white");
+        int[] clear = new int[16 * 16];
+        check(FocusColor.edge(clear, 16, 16) == 0, "see-through border fills nothing");
+        int[] split = new int[16 * 16];
+        for (int i = 0; i < split.length; i++) split[i] = (i % 16) < 8 ? 0xFF000000 : 0xFF0000FF;
+        int mixed = FocusColor.edge(split, 16, 16);
+        check((mixed >>> 24) == 255 && (mixed & 255) > 100 && (mixed >> 16 & 255) == 0, "border colours are averaged, opaque");
         System.out.println("FocusColorTest passed");
     }
 }

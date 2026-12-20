@@ -33,6 +33,48 @@ final class FocusColor {
         }
     }
 
+    /**
+     * The colour around {@code art}'s border, to fill a card beside art that cannot fill it
+     * without stretching; 0 when the border is see-through. Slow: off the UI thread.
+     */
+    static int edgeOf(Drawable art) {
+        if (art == null || art.getConstantState() == null) return 0;
+        Bitmap bitmap = null;
+        try {
+            Drawable copy = art.getConstantState().newDrawable().mutate();
+            bitmap = Bitmap.createBitmap(48, 48, Bitmap.Config.ARGB_8888);
+            copy.setBounds(0, 0, 48, 48);
+            copy.draw(new Canvas(bitmap));
+            int[] pixels = new int[48 * 48];
+            bitmap.getPixels(pixels, 0, 48, 0, 0, 48, 48);
+            return edge(pixels, 48, 48);
+        } catch (RuntimeException ignored) {
+            return 0;
+        } finally {
+            if (bitmap != null) bitmap.recycle();
+        }
+    }
+
+    /** Average of the outermost ring of pixels that show; 0 when fewer than half of them do. */
+    static int edge(int[] pixels, int w, int h) {
+        long r = 0, g = 0, b = 0;
+        int shown = 0, ring = 0;
+        for (int y = 0; y < h; y++) {
+            for (int x = 0; x < w; x++) {
+                if (y != 0 && y != h - 1 && x != 0 && x != w - 1) continue;
+                ring++;
+                int p = pixels[y * w + x];
+                if ((p >>> 24) < 128) continue;
+                shown++;
+                r += p >> 16 & 255;
+                g += p >> 8 & 255;
+                b += p & 255;
+            }
+        }
+        if (shown * 2 < ring) return 0;
+        return 0xFF000000 | (int) (r / shown) << 16 | (int) (g / shown) << 8 | (int) (b / shown);
+    }
+
     /** Hue groups favor useful colored regions over a large neutral icon background. */
     static int representative(int[] pixels) {
         float[] weights = new float[12];
