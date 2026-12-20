@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Outline;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.os.Handler;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -68,7 +69,9 @@ final class Hero extends FrameLayout {
         this.io = io;
         setFocusable(true);
         setClickable(true);
-        Ui.noFocusHighlight(this);
+        StateListDrawable focus = new StateListDrawable();
+        focus.addState(new int[] {android.R.attr.state_focused}, ring);
+        setForeground(focus);
         setBackgroundColor(Ui.SURFACE);
         final float radius = dp(14);
         setOutlineProvider(new ViewOutlineProvider() {
@@ -193,7 +196,6 @@ final class Hero extends FrameLayout {
     @Override
     protected void onFocusChanged(boolean has, int direction, Rect previous) {
         super.onFocusChanged(has, direction, previous);
-        setForeground(has ? ring : null);
         animate().scaleX(has ? 1.015f : 1f).scaleY(has ? 1.015f : 1f).setDuration(140).start();
         updateCaption();
     }

@@ -23,8 +23,9 @@ import android.view.View;
  * rounded corners, at no more than twice its size; its name on the left. Moving to another app
  * cross-fades from the last one.
  *
- * <p>Everything a frame needs (gradient, art paint, shortened name) is built when an app is shown
- * or its art and colour arrive, never while drawing: a Fire TV Stick has little memory to churn.
+ * <p>Everything a frame needs (gradient, art paint, shortened name) is built once per app, size
+ * and art change, on the first frame after it, never on every frame: a Fire TV Stick has little
+ * memory to churn.
  */
 final class Shelf extends View {
     private static final long FADE_MS = 250;
@@ -42,7 +43,7 @@ final class Shelf extends View {
         Drawable plain;
         final RectF box = new RectF();
         CharSequence line;
-        int built = -1;
+        int builtW = -1, builtH, builtInset;
 
         Side(Item it, CharSequence title) {
             this.it = it;
@@ -82,11 +83,13 @@ final class Shelf extends View {
             }
             name.setColor(Ui.ink(color));
             line = TextUtils.ellipsize(title, name, w / 2f - pad * 1.5f, TextUtils.TruncateAt.END);
-            built = w * 31 + h * 17 + inset;
+            builtW = w;
+            builtH = h;
+            builtInset = inset;
         }
 
         void draw(Canvas canvas, int w, int h, int alpha) {
-            if (built != w * 31 + h * 17 + inset) build(w, h);
+            if (builtW != w || builtH != h || builtInset != inset) build(w, h);
             fillPaint.setShader(fill);
             fillPaint.setAlpha(alpha);
             canvas.drawRect(0, 0, w, h, fillPaint);
@@ -156,7 +159,7 @@ final class Shelf extends View {
     void refresh(Item it) {
         for (Side s : new Side[] {now, before}) {
             if (s != null && s.it == it) {
-                s.built = -1;
+                s.builtW = -1;
                 invalidate();
             }
         }

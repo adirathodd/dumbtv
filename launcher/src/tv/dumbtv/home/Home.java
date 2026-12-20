@@ -958,7 +958,7 @@ public final class Home extends Activity {
         int accent = cfg.accent();
         boolean icons = iconChips();
         for (TextView c : chips) {
-            Ui.focusStyle(c, accent, Config.shelf(cfg) ? 0 : Ui.CHIP_IDLE, dp(icons ? 21 : 18));
+            Ui.focusStyle(c, accent, glass() ? 0 : Ui.CHIP_IDLE, dp(icons ? 21 : 18));
             int[] art = (int[]) c.getTag();
             c.setCompoundDrawablesRelative(icons ? Ui.chipIcon(getDrawable(art[0]), getDrawable(art[1]),
                     accent, dp(22)) : null, null, null, null);
@@ -970,7 +970,6 @@ public final class Home extends Activity {
         meter.setAccent(accent);
         hero.setAccent(accent);
         layoutShelf();
-        spacer.setVisibility(atBottom() ? View.VISIBLE : View.GONE);
         apps.name = getString("on".equals(cfg.get(Config.ALL_APPS))
                 ? R.string.row_pinned_apps : R.string.row_apps);
         titles();
@@ -1027,19 +1026,20 @@ public final class Home extends Activity {
         column.setPadding(0, on ? dp(24) : heroShown() ? dp(26) : dp(40), 0, column.getPaddingBottom());
         // The shelf runs up behind the controls: they draw over it, without moving in the layout.
         head.setTranslationZ(on ? 1 : 0);
+        // With the shelf, fitShelf puts the apps row on the bottom edge itself: a spacer as well
+        // would take whatever the shelf gives up, and the two would chase each other forever.
+        spacer.setVisibility(atBottom() && shelf.getVisibility() != View.VISIBLE ? View.VISIBLE : View.GONE);
         // Controls: one glass pill on the left and the clock on the right; otherwise as before.
-        boolean glass = on && !heroShown();
+        boolean glass = glass();
         // Reorder only when it changes: removing a focused chip would drop the focus.
+        // Move only the clock: taking the chips out of the window would drop a chip's focus.
         if ((head.getChildAt(0) == cluster) != glass) {
-            head.removeAllViews();
-            LinearLayout.LayoutParams fill = new LinearLayout.LayoutParams(0, WRAP, 1f);
-            if (glass) {
-                head.addView(cluster);
-                head.addView(when, fill);
-            } else {
-                head.addView(when, fill);
-                head.addView(cluster);
-            }
+            head.removeView(when);
+            head.addView(when, glass ? 1 : 0, new LinearLayout.LayoutParams(0, WRAP, 1f));
+        }
+        for (TextView c : chips) {
+            Ui.focusStyle(c, cfg.accent(), glass ? 0 : Ui.CHIP_IDLE, dp(iconChips() ? 21 : 18));
+            chipLook(c, c.isFocused());
         }
         when.setGravity(glass ? Gravity.END : Gravity.START);
         clock.setGravity(glass ? Gravity.END : Gravity.START);
@@ -1055,6 +1055,11 @@ public final class Home extends Activity {
             lp.topMargin = glass ? 0 : dp(6);
         }
         titles();
+    }
+
+    /** The top shelf with its glass controls: not while the library banner takes the shelf's place. */
+    private boolean glass() {
+        return Config.shelf(cfg) && !heroShown();
     }
 
     /** Row titles: "Apps" in the top shelf layout, "APPS" with wide letters otherwise. */
