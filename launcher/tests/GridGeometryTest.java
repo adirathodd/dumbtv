@@ -35,6 +35,13 @@ public final class GridGeometryTest {
         equal(300, GridGeometry.shelfHeight(380, 200, 300, 540));
         equal(540, GridGeometry.shelfHeight(380, -400, 300, 540));
         equal(380, GridGeometry.shelfHeight(380, 0, 300, 540));
+        // artRect(artW, artH, boxW, boxH): never stretched. Close to the box's shape: fills it, centre-cropped.
+        check(java.util.Arrays.equals(GridGeometry.artRect(320, 180, 288, 162), new int[] {0, 0, 288, 162}), "16:9 banner fills a 16:9 card");
+        check(java.util.Arrays.equals(GridGeometry.artRect(300, 180, 288, 162), new int[] {0, -5, 288, 168}), "nearly 16:9 fills, cropped top and bottom");
+        // A different shape fits inside, centred, at its own proportions.
+        check(java.util.Arrays.equals(GridGeometry.artRect(200, 200, 288, 162), new int[] {63, 0, 225, 162}), "square banner fits, not stretched wide");
+        check(java.util.Arrays.equals(GridGeometry.artRect(400, 100, 288, 162), new int[] {0, 45, 288, 117}), "very wide art fits, not squashed");
+        check(java.util.Arrays.equals(GridGeometry.artRect(-1, -1, 288, 162), new int[] {0, 0, 288, 162}), "art without a size fills the box");
         System.out.println("GridGeometryTest passed");
     }
 }

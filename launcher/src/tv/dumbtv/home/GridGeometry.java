@@ -34,4 +34,19 @@ final class GridGeometry {
     static int shelfHeight(int current, int overflow, int min, int max) {
         return Math.max(min, Math.min(max, current - overflow));
     }
+
+    /**
+     * Where art of artW x artH goes in a box, as {left, top, right, bottom}, never stretched:
+     * art within 12% of the box's shape fills it, centre-cropped (a TV banner on a 16:9 card);
+     * any other shape fits inside, centred. Art without a size fills the box.
+     */
+    static int[] artRect(int artW, int artH, int boxW, int boxH) {
+        if (artW <= 0 || artH <= 0 || boxW <= 0 || boxH <= 0) return new int[] {0, 0, boxW, boxH};
+        float sx = boxW / (float) artW, sy = boxH / (float) artH;
+        float near = sx / sy;
+        float scale = near > 0.88f && near < 1f / 0.88f ? Math.max(sx, sy) : Math.min(sx, sy);
+        int w = Math.round(artW * scale), h = Math.round(artH * scale);
+        int left = (boxW - w) / 2, top = (boxH - h) / 2;
+        return new int[] {left, top, left + w, top + h};
+    }
 }

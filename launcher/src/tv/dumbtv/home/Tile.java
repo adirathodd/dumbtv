@@ -137,12 +137,15 @@ final class Tile extends View {
         if (afterglow != null) {
             afterglow.draw(canvas, icon, cardW, cardH);
         } else if (banner != null) {
-            banner.setBounds(0, 0, cardW, cardH);
+            // Kept at its own shape: a banner that is not 16:9 sits inside the card, not stretched.
+            int[] r = GridGeometry.artRect(banner.getIntrinsicWidth(), banner.getIntrinsicHeight(), cardW, cardH);
+            banner.setBounds(r[0], r[1], r[2], r[3]);
             banner.draw(canvas);
         } else if (icon != null) {
             int size = cardH * 54 / 100;
+            int[] r = GridGeometry.artRect(icon.getIntrinsicWidth(), icon.getIntrinsicHeight(), size, size);
             int left = (cardW - size) / 2, top = (cardH - size) / 2;
-            icon.setBounds(left, top, left + size, top + size);
+            icon.setBounds(left + r[0], top + r[1], left + r[2], top + r[3]);
             icon.draw(canvas);
         } else if (!Catalog.isApp(kind)) {
             drawLine(canvas, inner, cardW / 2f, cardH / 2f - (inner.ascent() + inner.descent()) / 2);
