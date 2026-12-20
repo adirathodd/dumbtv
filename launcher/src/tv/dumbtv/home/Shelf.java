@@ -26,6 +26,7 @@ final class Shelf extends View {
     private final TextPaint name = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final int pad;
     private Item now, before;
+    private CharSequence nowName, beforeName;
     private float mix = 1f;
     private ValueAnimator fade;
 
@@ -44,12 +45,14 @@ final class Shelf extends View {
         setClipToOutline(true);
     }
 
-    /** Shows {@code it}, fading from the app shown before; null keeps the last app. */
-    void show(Item it) {
-        if (it == null || it == now) return;
+    /** Shows {@code it} under {@code title} (the owner's rename), fading from the app before; null keeps the last. */
+    void show(Item it, CharSequence title) {
+        if (it == null || it == now && title.equals(nowName)) return;
         if (fade != null) fade.cancel();
         before = now;
+        beforeName = nowName;
         now = it;
+        nowName = title;
         if (before == null || Settings.Global.getFloat(getContext().getContentResolver(),
                 Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f) {
             mix = 1f;
@@ -80,11 +83,11 @@ final class Shelf extends View {
         int bg = mix >= 1f ? color(now) : (int) ARGB.evaluate(mix, color(before), color(now));
         fill.setColor(bg);
         canvas.drawRect(0, 0, getWidth(), getHeight(), fill);
-        if (mix < 1f) drawApp(canvas, before, bg, 1f - mix);
-        drawApp(canvas, now, bg, mix);
+        if (mix < 1f) drawApp(canvas, before, beforeName, bg, 1f - mix);
+        drawApp(canvas, now, nowName, bg, mix);
     }
 
-    private void drawApp(Canvas canvas, Item it, int bg, float alpha) {
+    private void drawApp(Canvas canvas, Item it, CharSequence title, int bg, float alpha) {
         if (it == null) return;
         int w = getWidth(), h = getHeight(), a = Math.round(alpha * 255);
         Drawable art = it.banner != null ? it.banner : it.icon;
@@ -101,7 +104,7 @@ final class Shelf extends View {
         }
         name.setColor(Ui.ink(bg));
         name.setAlpha(a);
-        CharSequence line = TextUtils.ellipsize(it.label, name, w / 2f - pad, TextUtils.TruncateAt.END);
+        CharSequence line = TextUtils.ellipsize(title, name, w / 2f - pad, TextUtils.TruncateAt.END);
         canvas.drawText(line, 0, line.length(), pad, h / 2f - (name.ascent() + name.descent()) / 2, name);
     }
 }

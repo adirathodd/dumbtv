@@ -801,9 +801,7 @@ public final class Home extends Activity {
         column.addView(hero, heroLp);
 
         shelf = new Shelf(this);
-        // Half the screen leaves room for the clock and the apps row below it.
-        LinearLayout.LayoutParams shelfLp = new LinearLayout.LayoutParams(MATCH,
-                getResources().getDisplayMetrics().heightPixels / 2);
+        LinearLayout.LayoutParams shelfLp = new LinearLayout.LayoutParams(MATCH, 0);
         shelfLp.leftMargin = dp(56);
         shelfLp.rightMargin = dp(56);
         shelfLp.topMargin = dp(2);
@@ -983,6 +981,13 @@ public final class Home extends Activity {
     private void layoutShelf() {
         boolean on = Config.shelf(cfg);
         shelf.setVisibility(on && !heroShown() ? View.VISIBLE : View.GONE);
+        // Reserved: top padding, clock and date, apps title, strip padding, tile, name, a margin.
+        int height = GridGeometry.shelfHeight(getResources().getDisplayMetrics().heightPixels,
+                dp(24 + 80 + 36 + 20 + 26 + 16) + cardSize()[1]);
+        if (shelf.getLayoutParams().height != height) {
+            shelf.getLayoutParams().height = height;
+            shelf.requestLayout();
+        }
         clock.setTextSize(TypedValue.COMPLEX_UNIT_SP, on ? 28 : 52);
         column.setPadding(0, on ? dp(24) : heroShown() ? dp(26) : dp(40), 0, column.getPaddingBottom());
     }
@@ -1060,7 +1065,7 @@ public final class Home extends Activity {
                     lastFocusedKind = tile.kind;
                     lastIds.put(tile.kind, tile.item.id);
                     focusBackground(tile.item);
-                    if (Catalog.isApp(tile.kind)) shelf.show(tile.item);
+                    if (Catalog.isApp(tile.kind)) shelf.show(tile.item, Catalog.label(cfg, tile.item));
                 }
             });
             t.setOnLongClickListener(v -> {
@@ -1132,7 +1137,8 @@ public final class Home extends Activity {
         // The library banner takes that space when it shows, and so does All apps. With Home
         // position › Bottom the spacer already puts the apps on the bottom edge: the shift is
         // measured from the display, not the page, and could push them below it.
-        int targetMargin = (!atBottom() && !"grid".equals(cfg.get(Config.LAYOUT)) && isInputsHidden()
+        int targetMargin = (!atBottom() && !"grid".equals(cfg.get(Config.LAYOUT)) && !Config.shelf(cfg)
+                && isInputsHidden()
                 && !heroShown() && allApps.title.getVisibility() != View.VISIBLE) ? appRowShift() : 0;
         if (lp.topMargin != targetMargin) {
             lp.topMargin = targetMargin;

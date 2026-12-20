@@ -25,4 +25,12 @@ final class GridGeometry {
         long w = Math.min(2L * artW, Math.min(boxW, (long) artW * boxH / artH));
         return new int[] {(int) w, (int) Math.min(boxH, Math.round((double) w * artH / artW))};
     }
+
+    /**
+     * The top shelf's height: what the screen leaves after the clock and the apps row, so the
+     * page never has to scroll to show an app. At least a third of the screen.
+     */
+    static int shelfHeight(int screenH, int reserved) {
+        return Math.max(screenH / 3, screenH - reserved);
+    }
 }
