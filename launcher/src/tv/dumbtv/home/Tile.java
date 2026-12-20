@@ -15,8 +15,6 @@ import android.view.View;
 
 /** A card drawn in one pass: banner, or icon, or an input name; focus ring on top. */
 final class Tile extends View {
-    private static final float FOCUS_SCALE = 1.08f;
-
     final Item item;
     final String kind;
     private final CharSequence title;
@@ -36,6 +34,8 @@ final class Tile extends View {
     private final int accent;
     private boolean moving;
     private final AfterglowTile afterglow;
+    /** Layout › Top shelf grows the focused tile more, as the mockup picked. */
+    private final float focusScale;
 
     Tile(Context c, Item item, String kind, CharSequence title, int cardW, int cardH,
             String labels, int accent) {
@@ -48,6 +48,7 @@ final class Tile extends View {
         boolean app = Catalog.isApp(kind);
         afterglow = app && "afterglow".equals(Config.get(c).get(Config.TILE_STYLE))
                 ? new AfterglowTile(c, item.id, title, accent) : null;
+        focusScale = Config.shelf(Config.get(c)) ? 1.14f : 1.08f;
         labelH = app && afterglow == null ? Ui.dp(c, 26) : 0;
         labelAlways = "always".equals(labels);
         labelOnFocus = "focus".equals(labels);
@@ -102,7 +103,7 @@ final class Tile extends View {
         super.onFocusChanged(focused, direction, previous);
         animate().cancel();
         if (focused) {
-            animate().scaleX(FOCUS_SCALE).scaleY(FOCUS_SCALE).setDuration(110).start();
+            animate().scaleX(focusScale).scaleY(focusScale).setDuration(110).start();
         } else {
             setScaleX(1f);
             setScaleY(1f);

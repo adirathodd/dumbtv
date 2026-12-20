@@ -61,6 +61,12 @@ public final class ConfigTest {
             check("top".equals(f.open().get(Config.POSITION)), "Home position defaults to Top");
             write(f.settings, "position=sideways\n");
             check("top".equals(f.open().get(Config.POSITION)), "unknown Home position falls back to Top");
+            check("Top shelf".equals(Config.LAYOUT.name("shelf")), "Layout offers Top shelf");
+            check("rows".equals(Config.LAYOUT.fallback), "Layout still defaults to Rows");
+            write(f.settings, "layout=shelf\n");
+            check(Config.shelf(f.open()), "layout=shelf turns on the top shelf");
+            write(f.settings, "layout=grid\n");
+            check(!Config.shelf(f.open()), "grid is not the top shelf");
             write(f.settings, "position=bottom\n");
             check("bottom".equals(f.open().get(Config.POSITION)), "Home position Bottom read from home.conf");
         }

@@ -78,8 +78,13 @@ final class Config {
             new String[] {"small", "medium", "large"},
             new String[] {"Small", "Medium", "Large"});
     static final Choice LAYOUT = new Choice("layout", "Layout", "rows",
-            new String[] {"rows", "grid"},
-            new String[] {"Rows", "Grid"});
+            new String[] {"rows", "grid", "shelf"},
+            new String[] {"Rows", "Grid", "Top shelf"});
+
+    /** Layout › Top shelf: a large panel for the focused app above one row of apps. */
+    static boolean shelf(Config cfg) {
+        return "shelf".equals(cfg.get(LAYOUT));
+    }
     /**
      * Where the rows sit. Bottom leaves the clock, Options and Settings at the top and moves the
      * rows down to the bottom edge, so the middle of the screen shows the wallpaper.
