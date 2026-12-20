@@ -17,7 +17,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewOutlineProvider;
 import android.view.animation.DecelerateInterpolator;
-import android.view.animation.LinearInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
@@ -287,8 +286,10 @@ final class Hero extends FrameLayout {
         ObjectAnimator z = ObjectAnimator.ofPropertyValuesHolder(v,
                 PropertyValuesHolder.ofFloat(View.SCALE_X, 1f, ZOOM),
                 PropertyValuesHolder.ofFloat(View.SCALE_Y, 1f, ZOOM));
-        z.setDuration(INTERVAL_MS + FADE_MS * 2);
-        z.setInterpolator(new LinearInterpolator());
+        // A short push-in that settles, not one that runs the whole slide: a running animation
+        // redraws the screen every frame, which a Fire TV Stick feels as heat and slowness.
+        z.setDuration(FADE_MS + 1600);
+        z.setInterpolator(new DecelerateInterpolator());
         zooms[i] = z;
         z.start();
     }

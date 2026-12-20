@@ -3,6 +3,7 @@ package tv.dumbtv.home;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
@@ -23,7 +24,8 @@ import android.view.View;
  */
 final class Aurora extends View implements Choreographer.FrameCallback {
     private static final int SCALE = 8;
-    private static final long FRAME_MS = 33;
+    // 12 fps: the slowest drift takes over a minute, so more frames only cost the GPU and heat.
+    private static final long FRAME_MS = 83;
     private static final long FADE_MS = 1400;
 
     /** Per blob: home x, y (fractions of the screen), drift x, y, radius (fraction of width). */
@@ -39,6 +41,10 @@ final class Aurora extends View implements Choreographer.FrameCallback {
     };
 
     private final Paint blob = new Paint();
+    /** One gradient per blob, unit-sized at the origin and placed by a matrix: rebuilt only when its colour changes. */
+    private final RadialGradient[] shaders = new RadialGradient[PATH.length];
+    private final int[] shaderColors = new int[PATH.length];
+    private final Matrix place = new Matrix();
     private final Paint scaled = new Paint(Paint.FILTER_BITMAP_FLAG);
     private final Rect dst = new Rect();
     private final long epoch = SystemClock.uptimeMillis() - 400_000; // start mid-drift
@@ -122,8 +128,11 @@ final class Aurora extends View implements Choreographer.FrameCallback {
         lastDraw = now;
         float fade = Math.min(1f, (now - fadeStart) / (float) FADE_MS);
         fade = fade * fade * (3f - 2f * fade);
-        int[] colors = new int[to.length];
-        for (int i = 0; i < colors.length; i++) colors[i] = AuroraPalette.mix(from[i], to[i], fade);
+        int[] colors = to;
+        if (fade < 1f) {
+            colors = new int[to.length];
+            for (int i = 0; i < colors.length; i++) colors[i] = AuroraPalette.mix(from[i], to[i], fade);
+        }
         shown = colors;
 
         canvas.drawColor(colors[0], PorterDuff.Mode.SRC);
@@ -134,9 +143,16 @@ final class Aurora extends View implements Choreographer.FrameCallback {
             float y = h * (p[1] + p[3] * (float) Math.sin(2 * Math.PI * t / q[1] + 2 * i));
             float r = w * p[4] * (1f + 0.14f * (float) Math.sin(2 * Math.PI * t / q[2] + 3 * i));
             int c = colors[i + 1];
-            blob.setShader(new RadialGradient(x, y, r,
-                    new int[] {c, c & 0x00FFFFFF | 0x8C000000, c & 0x00FFFFFF},
-                    new float[] {0f, 0.45f, 1f}, Shader.TileMode.CLAMP));
+            if (shaders[i] == null || shaderColors[i] != c) {
+                shaderColors[i] = c;
+                shaders[i] = new RadialGradient(0f, 0f, 1f,
+                        new int[] {c, c & 0x00FFFFFF | 0x8C000000, c & 0x00FFFFFF},
+                        new float[] {0f, 0.45f, 1f}, Shader.TileMode.CLAMP);
+            }
+            place.setScale(r, r);
+            place.postTranslate(x, y);
+            shaders[i].setLocalMatrix(place);
+            blob.setShader(shaders[i]);
             canvas.drawCircle(x, y, r, blob);
         }
         dst.set(0, 0, getWidth(), getHeight());
