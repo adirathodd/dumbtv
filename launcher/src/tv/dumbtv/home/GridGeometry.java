@@ -15,4 +15,14 @@ final class GridGeometry {
         int spaces = columns - 1;
         return column * (childWidth + gap) + (extra * column + spaces / 2) / spaces;
     }
+
+    /**
+     * The top shelf's art size: the largest that fits the box and keeps the aspect ratio, but
+     * never past twice the art's own size, so a small TV banner stays sharp. {0, 0} for no art.
+     */
+    static int[] fit(int artW, int artH, int boxW, int boxH) {
+        if (artW <= 0 || artH <= 0 || boxW <= 0 || boxH <= 0) return new int[] {0, 0};
+        long w = Math.min(2L * artW, Math.min(boxW, (long) artW * boxH / artH));
+        return new int[] {(int) w, (int) Math.min(boxH, Math.round((double) w * artH / artW))};
+    }
 }

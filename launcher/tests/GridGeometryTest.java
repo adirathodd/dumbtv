@@ -6,6 +6,10 @@ public final class GridGeometryTest {
         if (expected != actual) throw new AssertionError("expected " + expected + ", got " + actual);
     }
 
+    private static void check(boolean ok, String name) {
+        if (!ok) throw new AssertionError(name);
+    }
+
     public static void main(String[] args) {
         // 1920 px display, 112 px title padding on each side, four 360 px tiles.
         equal(0, GridGeometry.columnLeft(1696, 360, 36, 4, 0));
@@ -22,6 +26,10 @@ public final class GridGeometryTest {
         // Other tile sizes use the same section edges.
         equal(1696, GridGeometry.columnLeft(1696, 288, 36, 5, 4) + 288);
         equal(1696, GridGeometry.columnLeft(1696, 448, 36, 3, 2) + 448);
+        check(java.util.Arrays.equals(GridGeometry.fit(320, 180, 900, 500), new int[] {640, 360}), "shelf banner capped at 2x");
+        check(java.util.Arrays.equals(GridGeometry.fit(1280, 720, 900, 500), new int[] {888, 500}), "big art fits the box height");
+        check(java.util.Arrays.equals(GridGeometry.fit(192, 192, 900, 500), new int[] {384, 384}), "square icon capped at 2x");
+        check(java.util.Arrays.equals(GridGeometry.fit(0, 180, 900, 500), new int[] {0, 0}), "missing art draws nothing");
         System.out.println("GridGeometryTest passed");
     }
 }
